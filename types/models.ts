@@ -6,3 +6,4 @@ export interface User {
 }
 
 export type UserCreate = Pick<User, "email" | "displayName">;
+export type UserPatch = Partial<UserCreate>;

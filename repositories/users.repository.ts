@@ -1,5 +1,5 @@
 import { pool } from "../db/pool.ts";
-import type { User, UserCreate } from "../types/models.ts";
+import type { User, UserCreate, UserPatch } from "../types/models.ts";
 
 type UserRow = {
   id: number;
@@ -44,4 +44,18 @@ export async function create(input: UserCreate): Promise<User> {
     [input.email, input.displayName],
   );
   return toUser(result.rows[0]);
+}
+
+export async function update(id: number, patch: UserPatch): Promise<User | null> {
+  if (id > 2_147_483_647) return null;
+
+  const result = await pool.query<UserRow>(
+    `UPDATE users
+     SET email = COALESCE($2, email), display_name = COALESCE($3, display_name)
+     WHERE id = $1
+     RETURNING id, email, display_name, created_at`,
+    [id, patch.email ?? null, patch.displayName ?? null],
+  );
+  const row = result.rows[0];
+  return row ? toUser(row) : null;
 }
