@@ -1,5 +1,6 @@
 import type { Request, Response } from "express";
 import * as users from "../services/users.service.ts";
+import type { UserCreate } from "../types/models.ts";
 
 export async function list(_req: Request, res: Response): Promise<void> {
   const result = await users.list();
@@ -25,4 +26,12 @@ export async function getById(
   }
 
   res.json(user);
+}
+
+export async function create(
+  req: Request<object, unknown, UserCreate>,
+  res: Response,
+): Promise<void> {
+  const user = await users.create(req.body);
+  res.status(201).json(user);
 }

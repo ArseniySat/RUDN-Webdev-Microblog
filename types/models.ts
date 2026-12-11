@@ -4,3 +4,5 @@ export interface User {
   displayName: string;
   createdAt: string;
 }
+
+export type UserCreate = Pick<User, "email" | "displayName">;

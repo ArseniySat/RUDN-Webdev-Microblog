@@ -1,5 +1,5 @@
 import { pool } from "../db/pool.ts";
-import type { User } from "../types/models.ts";
+import type { User, UserCreate } from "../types/models.ts";
 
 type UserRow = {
   id: number;
@@ -34,4 +34,14 @@ export async function findById(id: number): Promise<User | null> {
 
   const row = result.rows[0];
   return row ? toUser(row) : null;
+}
+
+export async function create(input: UserCreate): Promise<User> {
+  const result = await pool.query<UserRow>(
+    `INSERT INTO users (email, display_name)
+     VALUES ($1, $2)
+     RETURNING id, email, display_name, created_at`,
+    [input.email, input.displayName],
+  );
+  return toUser(result.rows[0]);
 }
