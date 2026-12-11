@@ -23,3 +23,15 @@ export async function list(): Promise<User[]> {
   );
   return result.rows.map(toUser);
 }
+
+export async function findById(id: number): Promise<User | null> {
+  if (id > 2_147_483_647) return null;
+
+  const result = await pool.query<UserRow>(
+    "SELECT id, email, display_name, created_at FROM users WHERE id = $1",
+    [id],
+  );
+
+  const row = result.rows[0];
+  return row ? toUser(row) : null;
+}
