@@ -22,6 +22,16 @@ function toPost(row: PostRow): Post {
   };
 }
 
+function selectPosts(where: string): string {
+  return `SELECT p.id, p.title, p.body, p.author_id, p.created_at, u.display_name,
+           COUNT(c.id) AS comments_count
+    FROM posts AS p
+    JOIN users AS u ON u.id = p.author_id
+    LEFT JOIN comments AS c ON c.post_id = p.id
+    ${where}
+    GROUP BY p.id, u.id`;
+}
+
 const sortOrder = {
   new: "p.created_at DESC, p.id DESC",
   old: "p.created_at ASC, p.id ASC",
@@ -47,16 +57,19 @@ export async function list(query: FeedQuery): Promise<Post[]> {
   const offsetIndex = values.push(offset.toString());
 
   const result = await pool.query<PostRow>(
-    `SELECT p.id, p.title, p.body, p.author_id, p.created_at, u.display_name,
-            COUNT(c.id) AS comments_count
-     FROM posts AS p
-     JOIN users AS u ON u.id = p.author_id
-     LEFT JOIN comments AS c ON c.post_id = p.id
-     ${where}
-     GROUP BY p.id, u.id
+    `${selectPosts(where)}
      ORDER BY ${sortOrder[query.sort]}
      LIMIT $${limitIndex} OFFSET $${offsetIndex}`,
     values,
   );
   return result.rows.map(toPost);
+}
+
+export async function findById(id: number): Promise<Post | null> {
+  const result = await pool.query<PostRow>(
+    selectPosts("WHERE p.id = $1::bigint"),
+    [id],
+  );
+  const row = result.rows[0];
+  return row ? toPost(row) : null;
 }

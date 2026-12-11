@@ -47,3 +47,17 @@ export async function list(req: Request, res: Response): Promise<void> {
   }
   res.json(await posts.list(query));
 }
+
+export async function getById(req: Request<{ id: string }>, res: Response): Promise<void> {
+  const id = positiveInteger(req.params.id);
+  if (id === undefined) {
+    res.status(400).json({ error: "id должен быть положительным целым числом" });
+    return;
+  }
+  const post = await posts.getById(id);
+  if (!post) {
+    res.status(404).json({ error: "Пост не найден" });
+    return;
+  }
+  res.json(post);
+}
