@@ -1,12 +1,6 @@
 import type { RequestHandler } from "express";
 import type { PostCreate } from "../types/models.ts";
-
-function cleanText(value: unknown, maximum: number): string | undefined {
-  if (typeof value !== "string") return undefined;
-  const text = value.trim();
-  if (!text || text.includes("\0") || Array.from(text).length > maximum) return undefined;
-  return text;
-}
+import { cleanText, validAuthorId } from "./fields.ts";
 
 function validatePostBody(mode: "create" | "patch"): RequestHandler<object, unknown, Record<string, unknown>> {
   return (req, res, next) => {
@@ -34,7 +28,7 @@ function validatePostBody(mode: "create" | "patch"): RequestHandler<object, unkn
     }
     if (mode === "create") {
       const authorId = fields.authorId;
-      if (typeof authorId !== "number" || !Number.isInteger(authorId) || authorId < 1) {
+      if (!validAuthorId(authorId)) {
         res.status(400).json({ error: "authorId должен быть положительным целым числом" });
         return;
       }

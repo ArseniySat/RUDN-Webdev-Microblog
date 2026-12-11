@@ -23,6 +23,17 @@ export type PostCreate = Pick<Post, "title" | "body"> & { authorId: number };
 
 export type PostPatch = Partial<Pick<Post, "title" | "body">>;
 
+export interface Comment {
+  id: number;
+  postId: number;
+  body: string;
+  author: Author;
+  createdAt: string;
+}
+
+export type CommentPatch = Pick<Comment, "body">;
+export type CommentCreate = CommentPatch & { authorId: number };
+
 export interface FeedQuery {
   authorId?: number;
   q?: string;

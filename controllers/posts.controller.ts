@@ -1,12 +1,7 @@
-import type { NextFunction, Request, Response } from "express";
+import type { Request, Response } from "express";
 import * as posts from "../services/posts.service.ts";
 import type { FeedQuery, PostCreate, PostPatch } from "../types/models.ts";
-
-function positiveInteger(value: unknown): number | undefined {
-  if (typeof value !== "string" || !/^\d+$/.test(value.trim())) return undefined;
-  const number = Number(value);
-  return number > 0 ? Math.min(number, Number.MAX_SAFE_INTEGER) : undefined;
-}
+import { positiveInteger, type IdResponse } from "./params.ts";
 
 function readFeedQuery(query: Request["query"]): FeedQuery | string {
   const result: FeedQuery = { sort: "new", page: 1, limit: 10 };
@@ -48,20 +43,8 @@ export async function list(req: Request, res: Response): Promise<void> {
   res.json(await posts.list(query));
 }
 
-type PostResponse = Response<unknown, { postId: number }>;
-
-export function checkPostId(_req: Request, res: Response, next: NextFunction, rawId: string): void {
-  const id = positiveInteger(rawId);
-  if (id === undefined) {
-    res.status(400).json({ error: "id должен быть положительным целым числом" });
-    return;
-  }
-  res.locals.postId = id;
-  next();
-}
-
-export async function getById(_req: Request, res: PostResponse): Promise<void> {
-  const post = await posts.getById(res.locals.postId);
+export async function getById(_req: Request, res: IdResponse): Promise<void> {
+  const post = await posts.getById(res.locals.resourceId);
   if (!post) {
     res.status(404).json({ error: "Пост не найден" });
     return;
@@ -83,12 +66,20 @@ export async function create(
 
 export async function update(
   req: Request<{ id: string }, unknown, PostPatch>,
-  res: PostResponse,
+  res: IdResponse,
 ): Promise<void> {
-  const post = await posts.update(res.locals.postId, req.body);
+  const post = await posts.update(res.locals.resourceId, req.body);
   if (!post) {
     res.status(404).json({ error: "Пост не найден" });
     return;
   }
   res.json(post);
+}
+
+export async function remove(_req: Request, res: IdResponse): Promise<void> {
+  if (!await posts.remove(res.locals.resourceId)) {
+    res.status(404).json({ error: "Пост не найден" });
+    return;
+  }
+  res.status(204).end();
 }

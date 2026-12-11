@@ -107,3 +107,8 @@ export async function update(id: number, patch: PostPatch): Promise<Post | null>
   const row = result.rows[0];
   return row ? toPost(row) : null;
 }
+
+export async function remove(id: number): Promise<boolean> {
+  const result = await pool.query("DELETE FROM posts WHERE id = $1::bigint", [id]);
+  return result.rowCount === 1;
+}
