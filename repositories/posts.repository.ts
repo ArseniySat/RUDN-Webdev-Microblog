@@ -1,5 +1,5 @@
 import { pool } from "../db/pool.ts";
-import type { FeedQuery, Post, PostCreate } from "../types/models.ts";
+import type { FeedQuery, Post, PostCreate, PostPatch } from "../types/models.ts";
 
 type PostRow = {
   id: number;
@@ -89,6 +89,20 @@ export async function create(input: PostCreate): Promise<Post | null> {
             a.display_name, 0::bigint AS comments_count
      FROM inserted AS p JOIN author AS a ON a.id = p.author_id`,
     [input.title, input.body, input.authorId],
+  );
+  const row = result.rows[0];
+  return row ? toPost(row) : null;
+}
+
+export async function update(id: number, patch: PostPatch): Promise<Post | null> {
+  const result = await pool.query<PostRow>(
+    `UPDATE posts AS p
+     SET title = COALESCE($2, p.title), body = COALESCE($3, p.body)
+     FROM users AS u
+     WHERE p.id = $1::bigint AND u.id = p.author_id
+     RETURNING p.id, p.title, p.body, p.author_id, p.created_at, u.display_name,
+       (SELECT COUNT(*) FROM comments AS c WHERE c.post_id = p.id) AS comments_count`,
+    [id, patch.title ?? null, patch.body ?? null],
   );
   const row = result.rows[0];
   return row ? toPost(row) : null;

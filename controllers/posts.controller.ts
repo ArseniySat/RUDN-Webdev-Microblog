@@ -1,6 +1,6 @@
-import type { Request, Response } from "express";
+import type { NextFunction, Request, Response } from "express";
 import * as posts from "../services/posts.service.ts";
-import type { FeedQuery, PostCreate } from "../types/models.ts";
+import type { FeedQuery, PostCreate, PostPatch } from "../types/models.ts";
 
 function positiveInteger(value: unknown): number | undefined {
   if (typeof value !== "string" || !/^\d+$/.test(value.trim())) return undefined;
@@ -48,13 +48,20 @@ export async function list(req: Request, res: Response): Promise<void> {
   res.json(await posts.list(query));
 }
 
-export async function getById(req: Request<{ id: string }>, res: Response): Promise<void> {
-  const id = positiveInteger(req.params.id);
+type PostResponse = Response<unknown, { postId: number }>;
+
+export function checkPostId(_req: Request, res: Response, next: NextFunction, rawId: string): void {
+  const id = positiveInteger(rawId);
   if (id === undefined) {
     res.status(400).json({ error: "id должен быть положительным целым числом" });
     return;
   }
-  const post = await posts.getById(id);
+  res.locals.postId = id;
+  next();
+}
+
+export async function getById(_req: Request, res: PostResponse): Promise<void> {
+  const post = await posts.getById(res.locals.postId);
   if (!post) {
     res.status(404).json({ error: "Пост не найден" });
     return;
@@ -72,4 +79,16 @@ export async function create(
     return;
   }
   res.status(201).json(post);
+}
+
+export async function update(
+  req: Request<{ id: string }, unknown, PostPatch>,
+  res: PostResponse,
+): Promise<void> {
+  const post = await posts.update(res.locals.postId, req.body);
+  if (!post) {
+    res.status(404).json({ error: "Пост не найден" });
+    return;
+  }
+  res.json(post);
 }

@@ -21,6 +21,8 @@ export interface Post {
 
 export type PostCreate = Pick<Post, "title" | "body"> & { authorId: number };
 
+export type PostPatch = Partial<Pick<Post, "title" | "body">>;
+
 export interface FeedQuery {
   authorId?: number;
   q?: string;
