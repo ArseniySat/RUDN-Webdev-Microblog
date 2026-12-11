@@ -1,9 +1,11 @@
 import express from "express";
+import { postsRouter } from "./routes/posts.routes.ts";
 import { usersRouter } from "./routes/users.routes.ts";
 import { handleError, unknownRoute } from "./middleware/errors.ts";
 
 const app = express();
 app.use(usersRouter);
+app.use(postsRouter);
 app.use(unknownRoute);
 app.use(handleError);
 
