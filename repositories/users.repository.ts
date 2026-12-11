@@ -59,3 +59,10 @@ export async function update(id: number, patch: UserPatch): Promise<User | null>
   const row = result.rows[0];
   return row ? toUser(row) : null;
 }
+
+export async function remove(id: number): Promise<boolean> {
+  if (id > 2_147_483_647) return false;
+
+  const result = await pool.query("DELETE FROM users WHERE id = $1", [id]);
+  return result.rowCount === 1;
+}

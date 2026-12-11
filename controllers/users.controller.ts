@@ -47,3 +47,15 @@ export async function update(
   }
   res.json(user);
 }
+
+export async function remove(
+  req: Request<{ id: string }>,
+  res: Response,
+): Promise<void> {
+  const deleted = await users.remove(Number(req.params.id));
+  if (!deleted) {
+    res.status(404).json({ error: "Пользователь не найден" });
+    return;
+  }
+  res.status(204).end();
+}

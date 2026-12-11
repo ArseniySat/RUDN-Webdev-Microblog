@@ -16,3 +16,7 @@ export function create(input: UserCreate): Promise<User> {
 export function update(id: number, patch: UserPatch): Promise<User | null> {
   return users.update(id, patch);
 }
+
+export function remove(id: number): Promise<boolean> {
+  return users.remove(id);
+}

@@ -11,3 +11,4 @@ usersRouter.get("/users/:id", users.getById);
 
 usersRouter.post("/users", json(), validateUserCreate, users.create);
 usersRouter.patch("/users/:id", json(), validateUserPatch, users.update);
+usersRouter.delete("/users/:id", users.remove);
