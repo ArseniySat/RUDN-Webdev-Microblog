@@ -1,6 +1,6 @@
 import type { Request, Response } from "express";
 import * as posts from "../services/posts.service.ts";
-import type { FeedQuery } from "../types/models.ts";
+import type { FeedQuery, PostCreate } from "../types/models.ts";
 
 function positiveInteger(value: unknown): number | undefined {
   if (typeof value !== "string" || !/^\d+$/.test(value.trim())) return undefined;
@@ -60,4 +60,16 @@ export async function getById(req: Request<{ id: string }>, res: Response): Prom
     return;
   }
   res.json(post);
+}
+
+export async function create(
+  req: Request<object, unknown, PostCreate>,
+  res: Response,
+): Promise<void> {
+  const post = await posts.create(req.body);
+  if (!post) {
+    res.status(400).json({ error: "Автор с таким id не найден" });
+    return;
+  }
+  res.status(201).json(post);
 }

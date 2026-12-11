@@ -19,6 +19,8 @@ export interface Post {
   createdAt: string;
 }
 
+export type PostCreate = Pick<Post, "title" | "body"> & { authorId: number };
+
 export interface FeedQuery {
   authorId?: number;
   q?: string;

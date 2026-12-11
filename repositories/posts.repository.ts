@@ -1,5 +1,5 @@
 import { pool } from "../db/pool.ts";
-import type { FeedQuery, Post } from "../types/models.ts";
+import type { FeedQuery, Post, PostCreate } from "../types/models.ts";
 
 type PostRow = {
   id: number;
@@ -69,6 +69,26 @@ export async function findById(id: number): Promise<Post | null> {
   const result = await pool.query<PostRow>(
     selectPosts("WHERE p.id = $1::bigint"),
     [id],
+  );
+  const row = result.rows[0];
+  return row ? toPost(row) : null;
+}
+
+export async function create(input: PostCreate): Promise<Post | null> {
+  if (input.authorId > 2_147_483_647) return null;
+
+  const result = await pool.query<PostRow>(
+    `WITH author AS (
+       SELECT id, display_name FROM users WHERE id = $3 FOR KEY SHARE
+     ), inserted AS (
+       INSERT INTO posts (title, body, author_id)
+       SELECT $1, $2, id FROM author
+       RETURNING id, title, body, author_id, created_at
+     )
+     SELECT p.id, p.title, p.body, p.author_id, p.created_at,
+            a.display_name, 0::bigint AS comments_count
+     FROM inserted AS p JOIN author AS a ON a.id = p.author_id`,
+    [input.title, input.body, input.authorId],
   );
   const row = result.rows[0];
   return row ? toPost(row) : null;
